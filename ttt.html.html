@@ -1,0 +1,663 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نوسینگەی کشتوکاڵی bێڕەشکە - Pro</title>
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --secondary: #2e7d32;
+            --accent: #fbc02d;
+            --danger: #d32f2f;
+            --white: #ffffff;
+            --info: #0288d1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f0f4f0;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; display: none; }
+
+        /* لاپەڕەی لۆگین */
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+        }
+        .login-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .logout-btn {
+            position: absolute;
+            left: 20px;
+            top: 25px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .main-layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 15px; border-radius: 12px; text-align: center; border-bottom: 4px solid var(--primary); }
+        .stat-box h3 { margin: 5px 0; color: var(--primary); }
+
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-sell { background: var(--secondary); color: white; margin-top: 10px; }
+        .btn-cart { background: var(--accent); color: #333; margin-top: 5px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: right; font-size: 14px; }
+        th { background: #f9f9f9; }
+
+        .badge { padding: 4px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; }
+        .exp-alert { background: #ffebee; color: #c62828; animation: flash 1.5s infinite; }
+        
+        .cart-item-row { background: #f9fff9; font-size: 13px; }
+        
+        .table-input { width: 90px; padding: 5px; border: 1px solid var(--info); border-radius: 4px; font-size: 13px; }
+        .table-input-name { width: 130px; }
+
+        @keyframes flash { 50% { opacity: 0.5; } }
+
+        /* Receipt Style */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print-area, #receipt-print-area * { visibility: visible; }
+            #receipt-print-area {
+                display: block !important;
+                position: absolute; left: 0; top: 0; width: 80mm; padding: 5mm;
+                text-align: center; direction: rtl; font-family: 'Segoe UI', Tahoma, sans-serif;
+            }
+            .r-line { display: flex; justify-content: space-between; margin: 5px 0; border-bottom: 0.5px dashed #ccc; padding-bottom: 3px; }
+            .r-table { width: 100%; margin: 10px 0; font-size: 12px; border-collapse: collapse; }
+            .r-table th, .r-table td { padding: 5px; border-bottom: 0.5px solid #000; text-align: right; }
+        }
+        #receipt-print-area { display: none; }
+    </style>
+</head>
+<body>
+
+<!-- بەشی چوونەژوورەوە -->
+<div id="login-section" class="login-wrapper">
+    <div class="login-card">
+        <h2 style="color: var(--primary); margin-bottom: 20px;">چوونەژوورەوە بۆ سیستم</h2>
+        <div class="form-group" style="text-align: right;">
+            <label>ناوی بەکارهێنەر</label>
+            <input type="text" id="login-user" placeholder="username">
+        </div>
+        <div class="form-group" style="text-align: right;">
+            <label>پاسۆرد</label>
+            <input type="password" id="login-pass" placeholder="password">
+        </div>
+        <button class="btn btn-add" style="margin-top: 15px;" onclick="checkLogin()">داخڵبوون</button>
+        <p id="login-error" style="color: red; margin-top: 10px; display: none;">ناو یان پاسۆردەکە هەڵەیە!</p>
+    </div>
+</div>
+
+<!-- شێوازی وەسڵ -->
+<div id="receipt-print-area">
+    <h3>نوسینگەی کشتوکاڵی بێڕەشکە</h3>
+    <p style="font-size: 14px; margin: 2px 0;" id="r-title">وەسڵی فرۆشتنی کاڵا</p>
+    <hr>
+    <div class="r-line"><span>بەروار:</span> <span id="r-date"></span></div>
+    <div class="r-line"><span>کڕیار:</span> <span id="r-cust"></span></div>
+    <div class="r-line"><span>جۆری وەسڵ:</span> <span id="r-mode"></span></div>
+    
+    <table class="r-table">
+        <thead>
+            <tr>
+                <th>مادە</th>
+                <th>بڕ</th>
+                <th>نرخ</th>
+                <th>کۆ</th>
+            </tr>
+        </thead>
+        <tbody id="r-items"></tbody>
+    </table>
+
+    <div class="r-line" style="font-weight: bold; border-top: 1px solid #000;" id="r-total-line"><span>کۆی گشتی وەسڵ:</span> <span id="r-total"></span></div>
+    <div class="r-line" id="r-paid-line" style="display:none; color: green;"><span>بڕی پارەی دراو:</span> <span id="r-paid-amt"></span></div>
+    <div class="r-line" id="r-rem-line" style="display:none; color: red;"><span>قەرزی ماوە:</span> <span id="r-rem-amt"></span></div>
+    
+    <p style="margin-top:20px; font-size:12px; font-style: italic;">سوپاس بۆ متمانەتان - نوسینگەی بێڕەشکە</p>
+</div>
+
+<!-- کۆنتەینەری سەرەکی سیستەمەکەت -->
+<div class="container" id="main-application">
+    <header>
+        <button class="logout-btn" onclick="logout()">چوونەدەرەوە</button>
+        <h1>نوسینگەی کشتوکاڵی بێڕەشکە</h1>
+        <p>سیستەمی بەڕێوەبردنی کۆگا و قەرزەکان - وەشانى 2026</p>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-box"><span>کۆی قەرز لای خەڵک</span> <h3 id="stat-debt">0</h3></div>
+        <div class="stat-box"><span>داهاتی نەقد</span> <h3 id="stat-cash">0</h3></div>
+        <div class="stat-box"><span>کۆی سەرمایەی کۆگا</span> <h3 id="stat-capital">0</h3></div>
+        <div class="stat-box"><span>کالا بەسەرچوو</span> <h3 id="stat-exp-count" style="color:red">0</h3></div>
+    </div>
+
+    <div class="main-layout">
+        <div class="sidebar">
+            <div class="card">
+                <h3>زیادکردن بۆ کۆگا</h3>
+                <div class="form-group"><label>ناوی مادە</label><input type="text" id="item-name"></div>
+                <div class="form-group"><label>نرخی کڕینی جوملە (تاک)</label><input type="number" id="item-cost-price"></div>
+                <div class="form-group"><label>نرخی فرۆشتن (تاک)</label><input type="number" id="item-price"></div>
+                <div class="form-group"><label>بڕ (دانە/کیسە)</label><input type="number" id="item-qty"></div>
+                <div class="form-group"><label>بەرواری بەسەرچوون</label><input type="date" id="item-expiry"></div>
+                <button class="btn btn-add" onclick="addItem()">پاشکەوتکردن لە کۆگا</button>
+            </div>
+
+            <div class="card" style="border: 2px solid var(--secondary);">
+                <h3>فۆرمی فرۆشتنی فرە-مادە</h3>
+                <div class="form-group"><label>ناوی کڕیار</label><input type="text" id="sell-cust" value="کڕیاری گشتی"></div>
+                
+                <div class="form-group">
+                    <label style="color: var(--secondary);">گەڕان بۆ ناوی مادە 🔍</label>
+                    <input type="text" id="search-item-input" placeholder="ناوی مادەکە لێرە بنوسە..." oninput="filterSellItems()">
+                </div>
+
+                <div class="form-group">
+                    <label>هەڵبژاردنی کاڵا</label>
+                    <select id="sell-item-select" onchange="updateSellPrice()">
+                        <!-- کاڵاکان لێرە دەبن -->
+                    </select>
+                </div>
+                <div class="form-group"><label>بڕی فرۆشراو</label><input type="number" id="sell-qty" value="1" oninput="calculateTotalSellAmount()"></div>
+                <div class="form-group"><label>کۆی بڕی ئەم مادەیە (IQD)</label><input type="number" id="sell-amt" readonly style="background: #eee;"></div>
+                
+                <button class="btn btn-cart" onclick="addToCart()">➕ زیادکردن بۆ سەبەتەی کڕین</button>
+                
+                <hr style="margin: 15px 0; border: 0.5px solid #ddd;">
+                
+                <div class="form-group">
+                    <label>جۆری فرۆشتنی سەبەتەکە</label>
+                    <select id="sell-mode">
+                        <option value="cash">بە نەقد (قازانج دەچێتە سەر کاش)</option>
+                        <option value="debt">بە قەرز (تۆماردەکریت لەسەر کڕیار)</option>
+                    </select>
+                </div>
+                <button class="btn btn-sell" onclick="finalizeSale()">💾 تۆمارکردن و چاپی وەسڵ</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- بەشی سەبەتەی کڕینی کاتی -->
+            <div class="card" style="background: #fffdf0; border: 1px solid var(--accent);">
+                <h3 style="color: #b78103; margin-top: 0;">🛒 سەبەتەی کڕینی کڕیار</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ناوی مادە</th>
+                            <th>بڕی کڕدراو</th>
+                            <th>نرخی تاک</th>
+                            <th>کۆی گشتی</th>
+                            <th>کردار</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-table">
+                        <tr><td colspan="5" style="text-align:center; color:gray;">سەبەتەکە بەتاڵە، کاڵا زیادbکە.</td></tr>
+                    </tbody>
+                </table>
+                <div style="text-align: left; margin-top: 10px; font-weight: bold; font-size: 16px;">
+                    کۆی گشتی سەبەتە: <span id="cart-total-view" style="color: var(--danger);">0</span> IQD
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>لیستی کۆگا (مەخزەن)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ناوی مادە</th>
+                            <th>نرخی کڕین (جوملە)</th>
+                            <th>نرخی فرۆشتن</th>
+                            <th>بڕی ماوە</th>
+                            <th>بەسەرچوون</th>
+                            <th>کردار</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-table"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>قەرزارییەکان (لیستی ئەو کڕیارانەی قەرزیان لایە)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>کڕیار</th>
+                            <th>بڕی قەرز</th>
+                            <th>بەرواری پێدان</th>
+                            <th>کردار</th>
+                        </tr>
+                    </thead>
+                    <tbody id="debt-table"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const USERS = { username: "admin", password: "1234" };
+
+    let stock = JSON.parse(localStorage.getItem('br_v2_stock')) || [];
+    let debts = JSON.parse(localStorage.getItem('br_v2_debts')) || [];
+    let cash = parseFloat(localStorage.getItem('br_v2_cash')) || 0;
+    
+    let currentCart = [];
+    let editingId = null;
+
+    window.onload = function() {
+        if(sessionStorage.getItem('isLoggedIn') === 'true') {
+            showApplication();
+        }
+    }
+
+    function checkLogin() {
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value.trim();
+        if(u === USERS.username && p === USERS.password) {
+            sessionStorage.setItem('isLoggedIn', 'true');
+            showApplication();
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    function showApplication() {
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('main-application').style.display = 'block';
+        render();
+    }
+
+    function logout() {
+        sessionStorage.removeItem('isLoggedIn');
+        document.getElementById('login-section').style.display = 'flex';
+        document.getElementById('main-application').style.display = 'none';
+    }
+
+    function addItem() {
+        const item = {
+            id: Date.now(),
+            name: document.getElementById('item-name').value.trim(),
+            costPrice: parseFloat(document.getElementById('item-cost-price').value) || 0,
+            price: parseFloat(document.getElementById('item-price').value) || 0,
+            qty: parseInt(document.getElementById('item-qty').value) || 0,
+            expiry: document.getElementById('item-expiry').value
+        };
+
+        if(!item.name || !item.qty) return alert("تکایە ناو و بڕ دیاری bکە");
+        stock.push(item);
+        sync();
+        clearInputs(['item-name', 'item-cost-price', 'item-price', 'item-qty', 'item-expiry']);
+    }
+
+    function filterSellItems() {
+        const searchText = document.getElementById('search-item-input').value.toLowerCase();
+        const selectItem = document.getElementById('sell-item-select');
+        const filtered = stock.filter(i => i.name.toLowerCase().includes(searchText));
+        
+        if(filtered.length === 0) {
+            selectItem.innerHTML = '<option value="">هیچ کاڵایەک نەدۆزرایەوە</option>';
+        } else {
+            selectItem.innerHTML = filtered.map(i => `<option value="${i.id}">${i.name} (ماوە: ${i.qty} | نرخ: ${i.price})</option>`).join('');
+            updateSellPrice();
+        }
+    }
+
+    function updateSellPrice() {
+        calculateTotalSellAmount();
+    }
+
+    function calculateTotalSellAmount() {
+        const selectedId = document.getElementById('sell-item-select').value;
+        const qtyToSell = parseInt(document.getElementById('sell-qty').value) || 0;
+        const item = stock.find(i => i.id == selectedId);
+        if(item) {
+            document.getElementById('sell-amt').value = item.price * qtyToSell;
+        }
+    }
+
+    function addToCart() {
+        const selectedId = document.getElementById('sell-item-select').value;
+        const qtyToSell = parseInt(document.getElementById('sell-qty').value) || 0;
+
+        if(!selectedId) return alert("تکایە سەرەتا کاڵایەک هەڵbژێرە");
+        if(qtyToSell <= 0) return alert("بڕی فرۆشتن ناتوانێت کەمتر لە ١ bێت");
+
+        const item = stock.find(i => i.id == selectedId);
+        if(!item) return alert("کاڵاکە bوونی نییە");
+
+        const existingInCart = currentCart.find(c => c.id === item.id);
+        const totalQtyNeeded = qtyToSell + (existingInCart ? existingInCart.qty : 0);
+
+        if(item.qty < totalQtyNeeded) {
+            return alert(`بڕی پێویست لە کۆگا نییە! بەردەست لە مەخزەن: ${item.qty}`);
+        }
+
+        if(existingInCart) {
+            existingInCart.qty += qtyToSell;
+            existingInCart.total = existingInCart.qty * existingInCart.price;
+        } else {
+            currentCart.push({
+                id: item.id,
+                name: item.name,
+                qty: qtyToSell,
+                price: item.price,
+                total: qtyToSell * item.price
+            });
+        }
+
+        renderCart();
+        document.getElementById('sell-qty').value = 1;
+        calculateTotalSellAmount();
+    }
+
+    function removeFromCart(id) {
+        currentCart = currentCart.filter(c => c.id !== id);
+        renderCart();
+    }
+
+    function renderCart() {
+        const cTable = document.getElementById('cart-table');
+        if(currentCart.length === 0) {
+            cTable.innerHTML = `<tr><td colspan="5" style="text-align:center; color:gray;">سەبەتەکە بەتاڵە، کاڵا زیادbکە.</td></tr>`;
+            document.getElementById('cart-total-view').innerText = "0";
+            return;
+        }
+
+        let total = 0;
+        cTable.innerHTML = currentCart.map(c => {
+            total += c.total;
+            return `<tr class="cart-item-row">
+                <td>${c.name}</td>
+                <td>${c.qty}</td>
+                <td>${c.price.toLocaleString()}</td>
+                <td>${c.total.toLocaleString()}</td>
+                <td><button onclick="removeFromCart(${c.id})" style="color:red; border:none; background:none; cursor:pointer;">❌</button></td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('cart-total-view').innerText = total.toLocaleString();
+    }
+
+    function finalizeSale() {
+        if(currentCart.length === 0) return alert("سەbەتەکە بەتاڵە! ناتوانیت وەسڵ bڕbڕیت.");
+        
+        const cust = document.getElementById('sell-cust').value.trim() || "کڕیاری گشتی";
+        const mode = document.getElementById('sell-mode').value;
+        let cartTotal = currentCart.reduce((acc, curr) => acc + curr.total, 0);
+
+        for(let cartItem of currentCart) {
+            const stockItem = stock.find(i => i.id === cartItem.id);
+            if(stockItem) {
+                stockItem.qty -= cartItem.qty;
+            }
+        }
+
+        const itemsToSave = currentCart.map(c => ({ name: c.name, qty: c.qty, price: c.price, total: c.total }));
+
+        if(mode === 'cash') {
+            cash += cartTotal;
+        } else {
+            debts.push({ 
+                id: Date.now(), 
+                customer: cust, 
+                originalAmount: cartTotal, 
+                amount: cartTotal,         
+                date: new Date().toLocaleDateString(), 
+                ts: Date.now(),
+                items: itemsToSave         
+            });
+        }
+
+        document.getElementById('r-title').innerText = "وەسڵی فرۆشتنی کاڵا";
+        document.getElementById('r-paid-line').style.display = 'none';
+        document.getElementById('r-rem-line').style.display = 'none';
+        
+        document.getElementById('r-date').innerText = new Date().toLocaleString();
+        document.getElementById('r-cust').innerText = cust;
+        document.getElementById('r-mode').innerText = (mode === 'cash') ? "نەقد (دراو)" : "بە قەرز (تۆمارکرا)";
+        document.getElementById('r-total').innerText = cartTotal.toLocaleString() + " IQD";
+
+        const rItemsBody = document.getElementById('r-items');
+        rItemsBody.innerHTML = currentCart.map(c => `
+            <tr>
+                <td>${c.name}</td>
+                <td>${c.qty}</td>
+                <td>${c.price.toLocaleString()}</td>
+                <td>${c.total.toLocaleString()}</td>
+            </tr>
+        `).join('');
+
+        currentCart = [];
+        renderCart();
+        sync();
+        
+        setTimeout(() => window.print(), 300);
+    }
+
+    function startEdit(id) { editingId = id; render(); }
+    function cancelEdit() { editingId = null; render(); }
+    function saveEdit(id) {
+        const name = document.getElementById(`edit-name-${id}`).value.trim();
+        const costPrice = parseFloat(document.getElementById(`edit-cost-${id}`).value) || 0;
+        const price = parseFloat(document.getElementById(`edit-price-${id}`).value) || 0;
+        const qty = parseInt(document.getElementById(`edit-qty-${id}`).value) || 0;
+
+        if(!name || qty < 0) return alert("تکایە زانیاری ڕاست bنووسە");
+        const item = stock.find(i => i.id === id);
+        if(item) { item.name = name; item.costPrice = costPrice; item.price = price; item.qty = qty; }
+        editingId = null;
+        sync();
+    }
+
+    // تایبەتمەندی نوێ: تەنها بینینی وەسڵ بەبێ گۆڕانکاری دارایی
+    function viewDebtReceipt(id) {
+        const debt = debts.find(d => d.id === id);
+        if(!debt) return alert("قەرزەکە نەدۆزرایەوە!");
+
+        document.getElementById('r-title').innerText = "کۆپی وەسڵی قەرز (تەنها بۆ بینین)";
+        document.getElementById('r-date').innerText = debt.date;
+        document.getElementById('r-cust').innerText = debt.customer;
+        document.getElementById('r-mode').innerText = "قەرزی تۆمارکراو";
+        
+        // پیشاندانی کۆی گشتی پارەی قەرزەکە
+        document.getElementById('r-total').innerText = debt.amount.toLocaleString() + " IQD";
+        
+        // شاردنەوەی خانە کاتییەکانی پارەدانەوە
+        document.getElementById('r-paid-line').style.display = 'none';
+        document.getElementById('r-rem-line').style.display = 'none';
+
+        const rItemsBody = document.getElementById('r-items');
+        if(debt.items && debt.items.length > 0) {
+            rItemsBody.innerHTML = debt.items.map(i => `
+                <tr>
+                    <td>${i.name}</td>
+                    <td>${i.qty}</td>
+                    <td>${i.price.toLocaleString()}</td>
+                    <td>${i.total.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        } else {
+            rItemsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">کۆنە قەرز (ناوی مادەکان تۆمار نەکراوە)</td></tr>`;
+        }
+
+        setTimeout(() => window.print(), 300);
+    }
+
+    function payDebt(id, payAmt) {
+        const idx = debts.findIndex(d => d.id === id);
+        if(idx === -1) return;
+
+        const debt = debts[idx];
+        if(payAmt > debt.amount) payAmt = debt.amount;
+        const remaining = debt.amount - payAmt;
+
+        document.getElementById('r-title').innerText = "وەسڵی وەرگرتنەوەی قەرز";
+        document.getElementById('r-date').innerText = new Date().toLocaleString();
+        document.getElementById('r-cust').innerText = debt.customer;
+        document.getElementById('r-mode').innerText = "پێدانی قەرز بە نەقد";
+        
+        document.getElementById('r-total').innerText = debt.amount.toLocaleString() + " IQD";
+        
+        document.getElementById('r-paid-line').style.display = 'flex';
+        document.getElementById('r-paid-amt').innerText = payAmt.toLocaleString() + " IQD";
+        document.getElementById('r-rem-line').style.display = 'flex';
+        document.getElementById('r-rem-amt').innerText = remaining.toLocaleString() + " IQD";
+
+        const rItemsBody = document.getElementById('r-items');
+        if(debt.items && debt.items.length > 0) {
+            rItemsBody.innerHTML = debt.items.map(i => `
+                <tr>
+                    <td>${i.name}</td>
+                    <td>${i.qty}</td>
+                    <td>${i.price.toLocaleString()}</td>
+                    <td>${i.total.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        } else {
+            rItemsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">کۆنە قەرز (ناوی مادەکان تۆمار نەکراوە)</td></tr>`;
+        }
+
+        cash += payAmt;
+
+        debt.amount = remaining;
+        if(debt.amount <= 0) debts.splice(idx, 1);
+        
+        sync();
+        setTimeout(() => window.print(), 300);
+    }
+
+    function sync() {
+        localStorage.setItem('br_v2_stock', JSON.stringify(stock));
+        localStorage.setItem('br_v2_debts', JSON.stringify(debts));
+        localStorage.setItem('br_v2_cash', cash);
+        render();
+    }
+
+    function render() {
+        if(sessionStorage.getItem('isLoggedIn') !== 'true') return;
+
+        const sTable = document.getElementById('stock-table');
+        const now = new Date();
+        let expAlerts = 0;
+
+        sTable.innerHTML = stock.map(i => {
+            const expDate = new Date(i.expiry);
+            const isExpired = i.expiry && expDate < now;
+            if(isExpired) expAlerts++;
+
+            if(editingId === i.id) {
+                return `<tr>
+                    <td><input type="text" id="edit-name-${i.id}" class="table-input table-input-name" value="${i.name}"></td>
+                    <td><input type="number" id="edit-cost-${i.id}" class="table-input" value="${i.costPrice || 0}"></td>
+                    <td><input type="number" id="edit-price-${i.id}" class="table-input" value="${i.price}"></td>
+                    <td><input type="number" id="edit-qty-${i.id}" class="table-input" value="${i.qty}"></td>
+                    <td><span class="badge">${i.expiry || 'دیاری نەکراوە'}</span></td>
+                    <td>
+                        <button onclick="saveEdit(${i.id})" style="color:green; font-weight:bold; border:none; background:none; cursor:pointer; margin-left:10px;">💾 پاشکەوت</button>
+                        <button onclick="cancelEdit()" style="color:gray; border:none; background:none; cursor:pointer;">❌ پاشگەزbوون</button>
+                    </td>
+                </tr>`;
+            }
+
+            return `<tr>
+                <td>${i.name}</td>
+                <td>${(i.costPrice || 0).toLocaleString()}</td>
+                <td>${i.price.toLocaleString()}</td>
+                <td style="${i.qty <= 0 ? 'color:red; font-weight:bold;' : ''}">${i.qty}</td>
+                <td><span class="badge ${isExpired ? 'exp-alert' : ''}">${i.expiry || 'دیاری نەکراوە'}</span></td>
+                <td>
+                    <button onclick="startEdit(${i.id})" style="color:var(--info); border:none; background:none; cursor:pointer; margin-left:10px;">✏️ دەستکاری</button>
+                    <button onclick="deleteStock(${i.id})" style="color:red; border:none; background:none; cursor:pointer;">🗑️ سڕینەوە</button>
+                </td>
+            </tr>`;
+        }).join('');
+
+        const selectItem = document.getElementById('sell-item-select');
+        if(stock.length === 0) {
+            selectItem.innerHTML = '<option value="">هیچ کاڵایەک لە کۆگا نییە</option>';
+        } else if(!document.getElementById('search-item-input').value) {
+            selectItem.innerHTML = stock.map(i => `<option value="${i.id}">${i.name} (ماوە: ${i.qty} | نرخ: ${i.price.toLocaleString()})</option>`).join('');
+            calculateTotalSellAmount();
+        }
+
+        const dTable = document.getElementById('debt-table');
+        dTable.innerHTML = debts.map(d => {
+            const days = Math.floor((Date.now() - d.ts) / (1000*60*60*24));
+            return `<tr style="${days >= 10 ? 'background:#fff3e0' : ''}">
+                <td>${d.customer} ${days >= 10 ? '⚠️' : ''}</td>
+                <td>${d.amount.toLocaleString()}</td>
+                <td>${d.date}</td>
+                <td>
+                    <button onclick="viewDebtReceipt(${d.id})" style="background:#f5f5f5; border:1px solid #ccc; padding:4px 8px; border-radius:5px; cursor:pointer; margin-left:5px;">👁️ بینینی وەصڵ</button>
+                    <button onclick="promptPay(${d.id})" style="background:#e3f2fd; border:1px solid #90caf9; padding:4px 8px; border-radius:5px; cursor:pointer;">وەصڵ (پێدانی بەشە قەرز)</button>
+                    <button onclick="payDebt(${d.id}, ${d.amount})" style="background:#e8f5e9; border:1px solid #a5d6a7; padding:4px 8px; border-radius:5px; cursor:pointer; margin-right:5px;">پاکتاوی تەواو</button>
+                </td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('stat-debt').innerText = debts.reduce((a,b)=>a+b.amount, 0).toLocaleString();
+        document.getElementById('stat-cash').innerText = cash.toLocaleString();
+        document.getElementById('stat-capital').innerText = stock.reduce((a,b)=>a+(b.price*b.qty), 0).toLocaleString();
+        document.getElementById('stat-exp-count').innerText = expAlerts;
+    }
+
+    function promptPay(id) {
+        const amt = prompt("بڕی پارەی وەرگیراو بۆ ئەم قەرزە bنووسە:");
+        if(amt) payDebt(id, parseFloat(amt));
+    }
+
+    function deleteStock(id) {
+        if(confirm('سڕینەوەی ئەم مادەیە؟')) { stock = stock.filter(i=>i.id!==id); sync(); }
+    }
+
+    function clearInputs(ids) { ids.forEach(id => document.getElementById(id).value = ''); }
+</script>
+
+</body>
+</html>
